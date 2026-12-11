@@ -4,7 +4,18 @@
  *   node test_lan_room.js
  *   TEST_BASE=http://127.0.0.1:3001 node test_lan_room.js
  */
-const http = require('http');
+const httpMod = require('http');
+const httpsMod = require('https');
+// 远程部署走 https 时自动切换协议：TEST_BASE=https://xxx 可直接跑，无需改脚本
+const http = ['request', 'get'].reduce((o, k) => {
+  o[k] = (...a) => {
+    // agent:false —— 不用连接池：分片上传被服务端 499 掐断后，复用的旧 socket 会 ECONNRESET
+    const o0 = a[0];
+    if (o0 && typeof o0 === 'object' && o0.agent === undefined) o0.agent = false;
+    return (/^https:/i.test(process.env.TEST_BASE || '') ? httpsMod : httpMod)[k](...a);
+  };
+  return o;
+}, {});
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');

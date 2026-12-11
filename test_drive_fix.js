@@ -1,6 +1,17 @@
 // 网盘上传链路修复验证脚本
 // 覆盖：局域网登录 Cookie / 正常分片上传 / 中断进度回报 / 僵尸写锁抢占
-const http = require('http');
+const httpMod = require('http');
+const httpsMod = require('https');
+// 远程部署走 https 时自动切换协议：TEST_BASE=https://xxx 可直接跑，无需改脚本
+const http = ['request', 'get'].reduce((o, k) => {
+  o[k] = (...a) => {
+    // agent:false —— 不用连接池：分片上传被服务端 499 掐断后，复用的旧 socket 会 ECONNRESET
+    const o0 = a[0];
+    if (o0 && typeof o0 === 'object' && o0.agent === undefined) o0.agent = false;
+    return (/^https:/i.test(process.env.TEST_BASE || '') ? httpsMod : httpMod)[k](...a);
+  };
+  return o;
+}, {});
 const crypto = require('crypto');
 const zlib = require('zlib');
 
@@ -64,7 +75,9 @@ async function login(base) {
 (async () => {
   // ---------------------------------------------------------------
   section('1. 局域网直连登录（Cookie 属性）');
-  {
+  if (process.env.LAN_BASE === 'off') {
+    console.log('  ⤼ 跳过：远程部署没有内网直连（LAN_BASE=off）');
+  } else {
     const lan = await login(LAN_BASE);
     ok('LAN 登录成功', lan.res.status === 200 && lan.cookie, 'status=' + lan.res.status);
     const sc = lan.setCookie || '';
@@ -78,8 +91,10 @@ async function login(base) {
 
   // ---------------------------------------------------------------
   section('2. 隧道式登录（HTTPS 走 none+secure）');
-  {
-    const t = await login('http://127.0.0.1:3999');
+  if (process.env.TUNNEL_BASE === 'off') {
+    console.log('  ⤼ 跳过：远程 https 部署自测由 TEST_BASE 承担（TUNNEL_BASE=off）');
+  } else {
+    const t = await login(process.env.TUNNEL_BASE || 'http://127.0.0.1:3999');
     const sc = t.setCookie || '';
     ok('SameSite=Lax（明文回退）', /SameSite=Lax/i.test(sc), sc);
   }
@@ -241,7 +256,9 @@ async function login(base) {
 
   // ---------------------------------------------------------------
   section('6. 局域网免限速');
-  {
+  if (process.env.LAN_BASE === 'off') {
+    console.log('  ⤼ 跳过：远程部署没有内网直连（LAN_BASE=off）');
+  } else {
     const p = await request(LAN_BASE, 'GET', '/api/net/ping');
     ok('LAN 连接被识别', p.data && p.data.lan === true, JSON.stringify(p.data));
     const li = await request(LAN_BASE, 'GET', '/api/net/lan-info');

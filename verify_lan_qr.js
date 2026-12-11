@@ -3,11 +3,23 @@
  * 不依赖外网解码服务：用 qrcode 库自身的编码矩阵 + 自写解码校验
  * （用 zxing 思路简化：直接断言服务端 target 与返回的二维码数据一致）
  */
-const http = require('http');
+const httpMod = require('http');
+const httpsMod = require('https');
+// 远程部署走 https 时自动切换协议：TEST_BASE=https://xxx 可直接跑，无需改脚本
+const http = ['request', 'get'].reduce((o, k) => {
+  o[k] = (...a) => {
+    // agent:false —— 不用连接池：分片上传被服务端 499 掐断后，复用的旧 socket 会 ECONNRESET
+    const o0 = a[0];
+    if (o0 && typeof o0 === 'object' && o0.agent === undefined) o0.agent = false;
+    return (/^https:/i.test(process.env.TEST_BASE || '') ? httpsMod : httpMod)[k](...a);
+  };
+  return o;
+}, {});
 const fs = require('fs');
 const QRCode = require('qrcode');
 
 const BASE = process.env.TEST_BASE || 'http://127.0.0.1:3999';
+const U = new URL(BASE);
 const USER = process.env.TEST_USER || 'zlm';
 const PASS = process.env.TEST_PASS || 'zlm20130503';
 
@@ -25,22 +37,23 @@ function req(opt, body){
 }
 
 (async () => {
-  const lr = await req({ hostname:'127.0.0.1', port:3999, path:'/api/login', method:'POST',
+  const lr = await req({ hostname: U.hostname, port: U.port || undefined, path:'/api/login', method:'POST',
     headers:{ 'Content-Type':'application/json' } },
     JSON.stringify({ username: USER, password: PASS }));
   const csrf = JSON.parse(lr.b).csrfToken;
   const sc = lr.h['set-cookie'][0].split(';')[0];
   const authH = { 'Cookie': sc, 'X-CSRF-Token': csrf, 'Content-Type':'application/json' };
 
-  const cr = await req({ hostname:'127.0.0.1', port:3999, path:'/api/lan/create', method:'POST',
+  const cr = await req({ hostname: U.hostname, port: U.port || undefined, path:'/api/lan/create', method:'POST',
     headers: authH }, JSON.stringify({ name: '二维码验证.txt', size: 100, mime:'text/plain' }));
   const t = JSON.parse(cr.b);
   console.log('配对码:', t.code);
   console.log('局域网地址候选:', JSON.stringify(t.lanUrls));
 
   // 服务端生成二维码：取 SVG
-  const qr = await req({ hostname:'127.0.0.1', port:3999, path:'/api/lan/qr/' + t.code,
+  const qr = await req({ hostname: U.hostname, port: U.port || undefined, path:'/api/lan/qr/' + t.code,
     headers:{ 'Cookie': sc } });
+  fs.mkdirSync('tmp_qr', { recursive: true });
   fs.writeFileSync('tmp_qr/server_qr.svg', qr.b);
   console.log('二维码 SVG 已保存, 大小', qr.b.length, '字节');
 
@@ -79,7 +92,7 @@ function req(opt, body){
   } catch (_) {}
 
   // 清理
-  await req({ hostname:'127.0.0.1', port:3999, path:'/api/lan/' + t.id, method:'DELETE',
+  await req({ hostname: U.hostname, port: U.port || undefined, path:'/api/lan/' + t.id, method:'DELETE',
     headers:{ 'Cookie': sc, 'X-CSRF-Token': csrf } });
 
   process.exit(same ? 0 : 1);
