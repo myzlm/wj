@@ -82,6 +82,25 @@ header {
 }
 .btn:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); }
 
+/* ---------- 权限提示条 ---------- */
+.auth-bar {
+  display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 22px; font-size: 12.5px; line-height: 1.5;
+  background: rgba(255,200,87,.10);
+  border-bottom: 1px solid rgba(255,200,87,.28);
+  color: var(--yellow); flex-shrink: 0;
+}
+.auth-bar.open { display: flex; }
+.auth-bar .hint { color: var(--text-dim); font-size: 11.5px; }
+.auth-bar a { color: var(--yellow); text-decoration: underline; }
+.auth-bar button {
+  margin-left: auto; flex-shrink: 0;
+  border: 1px solid rgba(255,200,87,.45); background: transparent;
+  color: var(--yellow); padding: 5px 12px; border-radius: 8px;
+  cursor: pointer; font-size: 12px;
+}
+.auth-bar button:hover { background: rgba(255,200,87,.14); }
+
 /* ---------- 统计卡片 ---------- */
 .stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -327,6 +346,12 @@ header {
   </div>
 </header>
 
+<div class="auth-bar" id="authBar">
+  <span>🔒 <span id="authBarMsg">需要所有者登录后才能查看日志</span></span>
+  <span class="hint">在 <a href="https://zlm.newsunenglish.com:8443/wp/" target="_blank" rel="noopener">后端登录页</a> 登录所有者账号后回来点「重试」；若浏览器禁止第三方 Cookie，请直接打开同源的 <a href="https://zlm.newsunenglish.com:8443/logsite" target="_blank" rel="noopener">/logsite</a>。</span>
+  <button id="authBarRetry">重试</button>
+</div>
+
 <div class="stats" id="stats"></div>
 
 <div class="main">
@@ -389,6 +414,7 @@ const state = {
   global: false,        // 全局搜索模式（跨所有日期）
   globalResults: null,  // 全局搜索结果
   filters: { range: 'all', from: '', to: '', status: 'all' },  // 高级筛选
+  authRequired: false,  // 后端要求所有者登录（401/403）时为 true，此时暂停轮询
 };
 
 // ---------- 高级筛选 ----------
@@ -444,25 +470,64 @@ const API_BASES = [
   'http://localhost:3001',                // 备：本机直接访问后端（本机调试用）
 ];
 let apiBaseIdx = 0;
+
+// 权限错误（401/403）：后端 /api/logsite/* 只允许所有者账号读取。
+// 这不是「接口不可达」——不能换接口重试，也不能让调用方拿半个 JSON 去 forEach。
+function authError(detail) {
+  const e = new Error(detail || '需要所有者登录');
+  e.code = 'AUTH';
+  return e;
+}
+function showAuthBar(detail) {
+  state.authRequired = true;
+  const bar = $('authBar');
+  if (!bar) return;
+  $('authBarMsg').textContent = detail || '需要所有者登录后才能查看日志';
+  bar.classList.add('open');
+  $('liveDot').style.background = 'var(--yellow)';
+  $('liveDot').style.boxShadow = '0 0 8px var(--yellow)';
+  $('liveDot').style.animation = 'none';
+  updateStatus('未登录，已暂停自动刷新');
+}
+function hideAuthBar() {
+  state.authRequired = false;
+  const bar = $('authBar');
+  if (bar) bar.classList.remove('open');
+  $('liveDot').style.background = '';
+  $('liveDot').style.boxShadow = '';
+  $('liveDot').style.animation = '';
+}
+
 async function apiFetch(path) {
-  let lastErr;
+  let lastErr, authFail = null;
   for (let i = 0; i < API_BASES.length; i++) {
     const base = API_BASES[(apiBaseIdx + i) % API_BASES.length];
     for (let t = 0; t < 2; t++) {            // 每个接口试 2 次，弱网/隧道抖动更耐受
       try {
-        const r = await fetch(base + path, { cache: 'no-store' });
+        // credentials: 'include' —— 后端日志接口要所有者会话，
+        // 缺这一项时跨站请求根本不带 cookie，永远 403
+        const r = await fetch(base + path, { cache: 'no-store', credentials: 'include' });
+        if (r.status === 401 || r.status === 403) {
+          let detail = '';
+          try { detail = (await r.clone().json()).error || ''; } catch (_) {}
+          authFail = authError(detail);
+          break;
+        }
         if (r.status >= 500) {               // 网关 502/503 → 视为不可达，换下一个接口
           lastErr = new Error('HTTP ' + r.status);
           break;
         }
         apiBaseIdx = (apiBaseIdx + i) % API_BASES.length;  // 记住可用的接口
+        hideAuthBar();
         return r;
       } catch (e) {
         lastErr = e;
         if (t === 0) await new Promise(r2 => setTimeout(r2, 1200));
       }
     }
+    if (authFail) break;
   }
+  if (authFail) { showAuthBar(authFail.message); throw authFail; }
   updateStatus('接口均不可达：请确认后端已启动且隧道在线');
   throw lastErr || new Error('所有接口均不可达');
 }
@@ -478,8 +543,14 @@ const TYPE_DEFS = [
 // ---------- 数据获取 ----------
 async function fetchDates() {
   const r = await apiFetch('/api/logsite/dates');
-  const data = await r.json();
-  $('dirText').textContent = '日志目录：' + data.dir;
+  let data = null;
+  try { data = await r.json(); } catch (_) {}
+  // 结构不对（错误响应 / 网关返回 HTML）→ 保留原画面并提示，别让 dates 为 undefined 把整页打挂
+  if (!data || !Array.isArray(data.dates)) {
+    updateStatus('日志接口返回异常，请点「刷新」重试');
+    return;
+  }
+  $('dirText').textContent = '日志目录：' + (data.dir || 'logs');
   state.dates = data.dates;
   // 兼容旧后端：无 source 字段视为 drive
   state.dates.forEach(d => { if (!d.source) d.source = 'drive'; });
@@ -500,6 +571,7 @@ async function fetchLogs(date, scrollToBottom) {
   const r = await apiFetch('/api/logsite/logs?date=' + date + '&source=' + state.source);
   if (!r.ok) { state.lines = []; renderLogs(); return; }
   const data = await r.json();
+  if (!Array.isArray(data.lines)) { state.lines = []; renderLogs(); return; }
   const prevCount = state.lines.length;
   state.lines = data.lines;
   state.total = data.total;
@@ -738,7 +810,14 @@ $('globalChip').onclick = () => {
   }
 };
 
-$('refreshBtn').onclick = () => fetchDates();
+$('refreshBtn').onclick = () => {
+  // 手动刷新是"重新验证权限"的入口：清掉暂停标记再试一次
+  hideAuthBar();
+  fetchDates().catch(e => {
+    if (!e || e.code !== 'AUTH') updateStatus('刷新失败，请稍后重试');
+  });
+};
+$('authBarRetry').onclick = () => $('refreshBtn').onclick();
 $('autoSwitch').onclick = () => {
   state.auto = !state.auto;
   $('autoSwitch').classList.toggle('on', state.auto);
@@ -753,15 +832,24 @@ function startPolling() {
   clearInterval(timer);
   timer = setInterval(async () => {
     if (!state.auto) return;
+    if (state.authRequired) return;   // 已确认要登录：别每 5 秒空打一次 403
     try {
       await fetchDates();   // 内部已同步当前日期日志
-      if (atB) scrollBottom();
-    } catch (_) { updateStatus('连接失败，重试中…'); }
+      if (atBottom()) scrollBottom();
+    } catch (e) {
+      if (e && e.code === 'AUTH') return;   // 横幅已提示，状态栏不再刷"连接失败"
+      updateStatus('连接失败，重试中…');
+    }
   }, 5000);
 }
 
 (async function init() {
-  await fetchDates();
+  try {
+    await fetchDates();
+  } catch (e) {
+    if (e && e.code === 'AUTH') return;    // 权限问题由横幅接管，不清屏不报错
+    updateStatus('加载失败，请点「刷新」重试');
+  }
   startPolling();
 })();
 </script>
