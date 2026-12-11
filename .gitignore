@@ -1,0 +1,49 @@
+# ── 依赖 ──────────────────────────────────────────────
+node_modules/
+
+# ── 密钥与凭据（绝不入库）──────────────────────────────
+.env
+.mail_secret
+data.enc
+
+# ── 运行时数据与用户数据 ───────────────────────────────
+logs/
+maildata/
+drive/
+drive_state.json
+drive_files.json
+lan_tmp/
+lan_state.json
+lan_rooms/
+lan_rooms.json
+lan_rooms/*.json
+users.json
+data.json
+data_backup.json
+articles.json
+articles_backup.json
+articles.json.bak
+article_applications.json
+clipboards.json
+clipboards.json.bak
+books.json
+books.json.bak
+questions.json
+books/
+imports/
+*.bak
+
+# ── 大文件 / 外部二进制（自行下载，不入库）──────────────
+cloudflared
+cloudflared.exe
+bg-pc.png
+bg-mobile.png
+tunnel_*.txt
+output.out
+
+# ── 前端仓库（各自独立维护）─────────────────────────────
+# 游戏前端：git clone https://github.com/myzlm/my.git
+# 网盘前端：git clone https://github.com/myzlm/wp.git wp
+# 二者均由服务端以静态文件方式提供，不作为子模块纳入本仓库
+index.html
+wp/

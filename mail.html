@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>墨韵 · 收件箱</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{
+  --bg:#0a0e16; --bg2:#0e1420;
+  --panel:rgba(255,255,255,.035);
+  --panel-solid:#121a28;
+  --line:rgba(255,255,255,.075);
+  --line-soft:rgba(255,255,255,.045);
+  --text:#e7ecf6; --dim:#8d97ac; --faint:#5b6579;
+  --accent:#5b8cff; --accent2:#8b6cff;
+  --ok:#3ddc97; --warn:#ffc857; --danger:#ff6b6b;
+  --radius:14px;
+  --mono:"Cascadia Mono","JetBrains Mono",Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(1100px 560px at 82% -12%, rgba(91,140,255,.13), transparent 62%),
+    radial-gradient(880px 520px at 6% 108%, rgba(139,108,255,.11), transparent 60%),
+    var(--bg);
+  display:flex; flex-direction:column; min-height:100vh; overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+a{color:inherit}
+
+/* ---------- 顶栏 ---------- */
+header{
+  display:flex; align-items:center; gap:14px;
+  padding:12px 20px; border-bottom:1px solid var(--line);
+  background:rgba(10,14,22,.72); backdrop-filter:blur(14px); z-index:20; flex:none;
+}
+.brand{display:flex; align-items:center; gap:11px; min-width:0}
+.seal{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(145deg,#3f63c9,#8b6cff);
+  display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;
+  box-shadow:0 6px 18px rgba(91,140,255,.32);
+}
+.brand h1{font-size:15px;font-weight:650;letter-spacing:.4px;white-space:nowrap}
+.brand .sub{font-size:11px;color:var(--faint);letter-spacing:1.6px;margin-top:2px}
+.spacer{flex:1}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;max-width:280px;
+  padding:6px 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel); font-size:12px; color:var(--dim);
+}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 8px var(--ok)}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbtn{
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;
+  border-radius:9px;border:1px solid var(--line);background:var(--panel);
+  color:var(--dim);font-size:12.5px;transition:.16s;
+}
+.hbtn:hover{color:var(--text);border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.hbtn svg{width:15px;height:15px}
+
+/* ---------- 主体 ---------- */
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+
+/* ---------- 连接视图 ---------- */
+#connect{flex:1;overflow-y:auto;display:flex;justify-content:center;padding:40px 18px 56px}
+.connect-wrap{width:100%;max-width:520px}
+.hero{margin-bottom:26px;text-align:center}
+.hero h2{font-size:25px;font-weight:680;letter-spacing:.3px}
+.hero p{margin-top:9px;font-size:13px;color:var(--dim);line-height:1.75;max-width:470px;margin-left:auto;margin-right:auto}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  border:1px solid var(--line); border-radius:18px; padding:22px;
+  box-shadow:0 24px 60px rgba(0,0,0,.42);
+}
+.seg{display:flex;gap:6px;padding:4px;border-radius:11px;background:rgba(0,0,0,.26);border:1px solid var(--line-soft);margin-bottom:20px}
+.seg button{
+  flex:1;padding:9px 6px;border:none;border-radius:8px;background:transparent;
+  color:var(--faint);font-size:12.5px;font-weight:600;transition:.16s;white-space:nowrap;
+}
+.seg button:hover{color:var(--dim)}
+.seg button[aria-selected="true"]{background:rgba(91,140,255,.17);color:#bcd2ff;box-shadow:inset 0 0 0 1px rgba(91,140,255,.32)}
+.seg button:focus{outline:none}
+.seg button:focus-visible{outline:2px solid rgba(91,140,255,.5);outline-offset:1px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;color:var(--dim);margin-bottom:7px;letter-spacing:.4px}
+.field label b{color:var(--faint);font-weight:400;margin-left:5px;font-size:11px}
+.inp{
+  width:100%;height:44px;padding:0 13px;border-radius:10px;
+  background:rgba(0,0,0,.32);border:1px solid var(--line);
+  color:var(--text);font-size:14px;outline:none;transition:.16s;
+}
+.inp::placeholder{color:#4a5468}
+.inp:focus{border-color:rgba(91,140,255,.62);box-shadow:0 0 0 3px rgba(91,140,255,.13);background:rgba(0,0,0,.42)}
+.inp:disabled{opacity:.55}
+.row2{display:grid;grid-template-columns:1fr 108px;gap:10px}
+.btn{
+  width:100%;height:46px;border:none;border-radius:11px;font-size:14px;font-weight:650;
+  color:#fff;background:linear-gradient(135deg,#4a76e8,#7b62f0);
+  box-shadow:0 10px 24px rgba(74,118,232,.28);transition:.16s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:grayscale(.3);transform:none;box-shadow:none}
+.btn svg{width:17px;height:17px}
+.btn-ghost{background:var(--panel);border:1px solid var(--line);color:var(--dim);box-shadow:none}
+.btn-ghost:hover{color:var(--text);background:rgba(255,255,255,.06)}
+
+.note{display:flex;gap:9px;font-size:12px;color:var(--faint);line-height:1.7;margin-top:12px}
+.note svg{width:14px;height:14px;flex:none;margin-top:2px}
+.alert{
+  display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.7;
+  background:rgba(255,200,87,.075);border:1px solid rgba(255,200,87,.24);color:#e8c37e;margin-bottom:16px;
+}
+.alert svg{width:15px;height:15px;flex:none;margin-top:2px}
+.alert code{font-family:var(--mono);font-size:11.5px;background:rgba(0,0,0,.3);padding:1px 5px;border-radius:4px;color:#ffd98a}
+
+details.help{margin-top:2px;border-top:1px solid var(--line-soft);padding-top:14px}
+details.help summary{
+  cursor:pointer;font-size:12.5px;color:var(--dim);list-style:none;
+  display:flex;align-items:center;gap:7px;user-select:none;
+}
+details.help summary::-webkit-details-marker{display:none}
+details.help summary svg{width:13px;height:13px;transition:.2s;color:var(--faint)}
+details.help[open] summary svg{transform:rotate(90deg)}
+details.help ol{margin:12px 0 0 4px;padding-left:16px;font-size:12.5px;color:var(--dim);line-height:2.05}
+details.help ol b{color:#c4d2ec;font-weight:600}
+details.help a{color:#8fb0ff;text-decoration:none;border-bottom:1px dashed rgba(143,176,255,.4)}
+
+/* 同意条 */
+.consent{
+  display:flex;gap:10px;align-items:flex-start;margin:18px 0 14px;
+  padding:13px 14px;border-radius:11px;background:rgba(0,0,0,.22);border:1px solid var(--line-soft);
+  font-size:12.5px;line-height:1.7;color:var(--dim);
+}
+.consent input{
+  appearance:none;width:17px;height:17px;flex:none;margin-top:2px;border-radius:5px;
+  border:1.5px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);cursor:pointer;transition:.15s;position:relative;
+}
+.consent input:checked{background:var(--accent);border-color:var(--accent)}
+.consent input:checked::after{
+  content:"";position:absolute;left:4.5px;top:1.5px;width:5px;height:9px;
+  border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg);
+}
+.consent label{cursor:pointer}
+.consent a{color:#8fb0ff;text-decoration:none;border-bottom:1px dashed rgba(143,176,255,.45)}
+.consent a:hover{color:#b9ceff}
+
+/* ---------- 收件箱 ---------- */
+#inbox{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);overflow:hidden}
+.side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;background:rgba(12,17,27,.5)}
+.side-top{padding:13px 14px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:9px;flex:none}
+.side-top h3{font-size:13.5px;font-weight:650;letter-spacing:.3px}
+.side-top .count{font-size:11.5px;color:var(--faint);font-family:var(--mono)}
+.side-account{display:none;font-size:10.5px;color:var(--faint);max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}
+.icon-btn{
+  width:30px;height:30px;border-radius:8px;border:1px solid transparent;background:transparent;
+  color:var(--dim);display:grid;place-items:center;transition:.15s;flex:none;
+}
+.icon-btn:hover{background:rgba(255,255,255,.07);color:var(--text);border-color:var(--line)}
+.icon-btn svg{width:15px;height:15px}
+.list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.msg{
+  display:flex;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line-soft);
+  cursor:pointer;transition:.13s;position:relative;
+}
+.msg:hover{background:rgba(255,255,255,.035)}
+.msg[aria-current="true"]{background:rgba(91,140,255,.11)}
+.msg[aria-current="true"]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.5px;background:var(--accent)}
+.avatar{
+  width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;
+  font-size:13px;font-weight:650;text-transform:uppercase;color:#dbe6ff;
+  background:linear-gradient(150deg,rgba(91,140,255,.34),rgba(139,108,255,.24));
+  border:1px solid rgba(255,255,255,.07);
+}
+.msg-body{min-width:0;flex:1}
+.msg-line1{display:flex;align-items:baseline;gap:8px}
+.msg-from{font-size:12.8px;color:#cfd8ea;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg.unread .msg-from{color:#fff}
+.msg-date{font-size:10.5px;color:var(--faint);flex:none;font-family:var(--mono)}
+.msg-subject{
+  margin-top:3px;font-size:12.5px;color:var(--dim);line-height:1.5;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+.msg.unread .msg-subject{color:#e2e9f7}
+.msg-meta{display:flex;gap:8px;margin-top:5px;align-items:center}
+.tag{font-size:10px;padding:1.5px 6px;border-radius:4px;border:1px solid var(--line);color:var(--faint)}
+.unreaddot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 7px rgba(91,140,255,.8)}
+.clip{width:11px;height:11px;color:var(--faint);flex:none}
+
+.reader{display:flex;flex-direction:column;min-height:0;min-width:0;background:rgba(9,13,20,.35)}
+.reader-top{
+  padding:14px 20px;border-bottom:1px solid var(--line-soft);display:flex;align-items:flex-start;gap:12px;flex:none;
+}
+.reader-title{min-width:0;flex:1}
+.reader-title h2{font-size:16.5px;font-weight:660;line-height:1.5;word-break:break-word}
+.reader-meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.8px;color:var(--faint)}
+.reader-meta b{color:var(--dim);font-weight:500}
+.reader-tools{display:flex;gap:6px;flex:none}
+.reader-scroll{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0;padding:0}
+.frame-wrap{background:#fff;min-height:100%;width:100%;overflow-x:hidden}
+iframe.mail-frame{width:100%;max-width:100%;border:0;display:block;min-height:420px;background:#fff}
+.attachments{padding:14px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);flex:none}
+.attachments h4{font-size:11.5px;color:var(--faint);letter-spacing:1px;margin-bottom:9px;text-transform:uppercase}
+.att{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;border:1px solid var(--line-soft);background:rgba(0,0,0,.2);margin-bottom:7px;text-decoration:none;transition:.15s}
+.att:hover{border-color:rgba(91,140,255,.4);background:rgba(91,140,255,.08)}
+.att .nm{flex:1;min-width:0;font-size:12.5px;color:#cdd8ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att .sz{font-size:10.5px;color:var(--faint);font-family:var(--mono);flex:none}
+.att svg{width:15px;height:15px;color:var(--dim);flex:none}
+
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--faint);padding:40px}
+.empty svg{width:44px;height:44px;opacity:.4}
+.empty p{font-size:13px}
+.loading{padding:40px;text-align:center;color:var(--faint);font-size:12.5px}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,.16);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{height:64px;margin:0;border-bottom:1px solid var(--line-soft);background:linear-gradient(90deg,rgba(255,255,255,.02),rgba(255,255,255,.055),rgba(255,255,255,.02));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* ---------- 页脚 ---------- */
+footer{
+  flex:none;padding:9px 20px;border-top:1px solid var(--line-soft);
+  display:flex;gap:14px;align-items:center;font-size:11px;color:var(--faint);
+  background:rgba(8,11,18,.55);
+}
+footer a{color:var(--faint);text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.16)}
+footer a:hover{color:var(--dim)}
+footer .spacer{flex:1}
+
+/* ---------- 弹窗 ---------- */
+.modal{
+  position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;
+  padding:24px;background:rgba(4,7,12,.72);backdrop-filter:blur(6px);
+}
+.modal[open],.modal.show{display:flex}
+.modal-box{
+  width:min(660px,100%);max-height:86vh;display:flex;flex-direction:column;
+  background:var(--panel-solid);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;animation:pop .22s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.985)}}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex:none}
+.modal-head h3{font-size:15px;font-weight:660;flex:1}
+.modal-body{padding:20px 22px;overflow-y:auto;font-size:13px;line-height:1.95;color:var(--dim)}
+.modal-body h4{color:var(--text);font-size:13px;margin:16px 0 6px;font-weight:640}
+.modal-body h4:first-child{margin-top:0}
+.modal-body p{margin-bottom:8px}
+.modal-body strong{color:#e6c98a;font-weight:600}
+.modal-body code{font-family:var(--mono);font-size:11.5px;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex:none;background:rgba(0,0,0,.16)}
+.modal-foot .btn{width:auto;padding:0 20px;height:38px;font-size:13px}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{
+  padding:10px 16px;border-radius:10px;font-size:12.5px;line-height:1.5;max-width:min(520px,90vw);
+  background:rgba(20,27,40,.97);border:1px solid var(--line);color:var(--text);
+  box-shadow:0 12px 34px rgba(0,0,0,.5);animation:tin .2s ease;display:flex;gap:9px;align-items:flex-start;
+}
+.toast.ok{border-color:rgba(61,220,151,.34)} .toast.ok .ti{color:var(--ok)}
+.toast.err{border-color:rgba(255,107,107,.34)} .toast.err .ti{color:var(--danger)}
+.toast .ti{font-size:13px;line-height:1.5}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.11);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2);background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 移动端 ---------- */
+@media (max-width:860px){
+  #inbox{grid-template-columns:minmax(0,1fr);position:relative}
+  .chip{display:none}
+  .side-account{display:inline-block !important}
+  .reader{position:absolute;inset:0;z-index:30;background:var(--bg2);transform:translateX(100%);transition:transform .22s ease;display:none}
+  .reader.open{transform:translateX(0);display:flex}
+  .back-btn{display:grid !important}
+  header{padding:10px 12px;gap:7px;overflow:hidden}
+  .brand{gap:8px;min-width:0}
+  .brand h1{font-size:13.5px;letter-spacing:0}
+  .brand .sub{display:none}
+  .seal{width:29px;height:29px;border-radius:9px;font-size:13px}
+  .chip{max-width:112px;font-size:10.5px;padding:5px 9px}
+  .hbtn{padding:0 9px;font-size:11.5px;height:31px;gap:0}
+  .hbtn span{display:none}
+  .hbtn svg{width:16px;height:16px}
+  #connect{padding:26px 14px 40px}
+  .hero h2{font-size:21px}
+  .card{padding:17px}
+  .attachments{padding:12px 15px}
+  .reader-top{padding:12px 14px;gap:8px}
+}
+@media (min-width:861px){.back-btn{display:none !important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="seal">墨</div>
+    <div>
+      <h1>墨韵 · 收件箱</h1>
+      <div class="sub">MOYUN MAIL</div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="chip" id="accountChip" hidden><i class="dot"></i><span></span></div>
+  <button class="hbtn" id="btnRefresh" hidden title="刷新收件箱">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    <span>刷新</span>
+  </button>
+  <button class="hbtn" id="btnDisconnect" hidden title="断开并删除本机凭据">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    <span>断开</span>
+  </button>
+  <button class="hbtn" id="btnTerms">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 2.4 17a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <span>免责声明</span>
+  </button>
+</header>
+
+<main>
+  <!-- ============ 连接邮箱 ============ -->
+  <section id="connect">
+    <div class="connect-wrap">
+      <div class="hero">
+        <h2>连接你的邮箱</h2>
+        <p>Outlook 用 OAuth 2.0 授权登录，QQ / 163 / Gmail 用授权码收信。<br>凭据只加密保存在本服务器，随时可一键断开删除。</p>
+      </div>
+
+      <div class="card">
+        <div class="seg" role="tablist" aria-label="选择邮箱服务商">
+          <button role="tab" data-provider="outlook" aria-selected="true">Outlook</button>
+          <button role="tab" data-provider="qq" aria-selected="false">QQ 邮箱</button>
+          <button role="tab" data-provider="custom" aria-selected="false">其他 IMAP</button>
+        </div>
+
+        <!-- Outlook -->
+        <div class="pane" data-pane="outlook">
+          <div class="alert" id="outlookWarn" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01"/><circle cx="12" cy="12" r="9"/></svg>
+            <div id="outlookWarnBody"></div>
+          </div>
+          <div class="field">
+            <label>微软账号邮箱 <b>可选，用于自动填入账号</b></label>
+            <input class="inp" id="msEmail" type="email" autocomplete="username" placeholder="name@outlook.com">
+          </div>
+          <button class="btn" id="btnOauth">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/></svg>
+            使用 Microsoft 账号登录
+          </button>
+          <div class="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            <div>跳转到微软官方登录页完成授权，本服务全程不接触你的账号密码；授权范围仅为「读取邮件」。</div>
+          </div>
+        </div>
+
+        <!-- QQ -->
+        <div class="pane" data-pane="qq" hidden>
+          <div class="field">
+            <label>QQ 邮箱地址</label>
+            <input class="inp" id="qqEmail" type="email" autocomplete="username" placeholder="123456789@qq.com">
+          </div>
+          <div class="field">
+            <label>授权码 <b>16 位，不是 QQ 密码</b></label>
+            <input class="inp" id="qqPass" type="password" autocomplete="off" placeholder="请输入邮箱授权码">
+          </div>
+          <details class="help">
+            <summary>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+              怎么获取 QQ 邮箱授权码？（Foxmail 同款流程）
+            </summary>
+            <ol>
+              <li>电脑打开 <a href="https://mail.qq.com" target="_blank" rel="noopener">mail.qq.com</a> 登录你的邮箱</li>
+              <li>进入 <b>设置 → 账号</b>（新版为「账号与安全 → 安全设置」）</li>
+              <li>找到 <b>POP3/IMAP/SMTP 服务</b>，开启 <b>IMAP/SMTP 服务</b></li>
+              <li>按提示验证密保手机，生成 <b>16 位授权码</b>，粘贴到上面</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- 自定义 IMAP -->
+        <div class="pane" data-pane="custom" hidden>
+          <div class="field">
+            <label>邮箱地址</label>
+            <input class="inp" id="ctEmail" type="email" autocomplete="username" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label>授权码 / 应用专用密码</label>
+            <input class="inp" id="ctPass" type="password" autocomplete="off" placeholder="不是登录密码">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>IMAP 服务器</label>
+              <input class="inp" id="ctHost" list="hostPresets" placeholder="imap.example.com">
+              <datalist id="hostPresets"></datalist>
+            </div>
+            <div class="field">
+              <label>端口</label>
+              <input class="inp" id="ctPort" type="number" value="993" min="1" max="65535">
+            </div>
+          </div>
+          <div class="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+            <div>163/126 需在设置里开启 IMAP 并使用「客户端授权密码」；Gmail、iCloud 需生成「应用专用密码」。</div>
+          </div>
+        </div>
+
+        <div class="consent">
+          <input type="checkbox" id="agree">
+          <label for="agree">我已阅读并同意 <a href="#" id="openTerms">《免责声明与隐私说明》</a>，知晓本服务由个人自建、按现状提供，并自行承担使用风险。</label>
+        </div>
+
+        <button class="btn" id="btnConnect" hidden>连接邮箱</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 收件箱 ============ -->
+  <section id="inbox" hidden>
+    <aside class="side">
+      <div class="side-top">
+        <h3>收件箱</h3>
+        <span class="count" id="msgCount"></span>
+        <span class="side-account" id="sideAccount"></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="icon-btn" id="btnReloadList" title="刷新">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+      </div>
+      <div class="list" id="msgList"></div>
+    </aside>
+
+    <article class="reader" id="reader">
+      <div class="empty" id="readerEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>
+        <p>从左侧选择一封邮件</p>
+      </div>
+      <div class="reader-top" id="readerTop" hidden>
+        <button class="icon-btn back-btn" id="btnBack" title="返回列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="reader-title">
+          <h2 id="rSubject"></h2>
+          <div class="reader-meta">
+            <span><b>发件人</b> <span id="rFrom"></span></span>
+            <span><b>收件人</b> <span id="rTo"></span></span>
+            <span id="rDate"></span>
+          </div>
+        </div>
+        <div class="reader-tools">
+          <button class="icon-btn" id="btnImages" title="显示远程图片" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>
+          </button>
+          <button class="icon-btn" id="btnUnread" title="标记为未读">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="reader-scroll" id="readerScroll" hidden>
+        <div class="frame-wrap"><iframe class="mail-frame" id="mailFrame" sandbox="allow-same-origin" referrerpolicy="no-referrer" title="邮件正文"></iframe></div>
+      </div>
+      <div class="loading" id="readerLoading" hidden><span class="spin"></span>正在读取邮件…</div>
+      <div class="attachments" id="attachments" hidden>
+        <h4>附件</h4>
+        <div id="attList"></div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer>
+  <span>© 墨韵 · 个人自建邮件客户端（只读收件）</span>
+  <span class="spacer"></span>
+  <a href="#" id="footTerms">免责声明与隐私说明</a>
+  <span>·</span>
+  <span>非腾讯 / 微软官方服务</span>
+</footer>
+
+<!-- ============ 免责声明弹窗 ============ -->
+<div class="modal" id="termsModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>免责声明与隐私说明</h3>
+      <button class="icon-btn" id="closeTerms" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p><strong>最后更新：2026 年 12 月 4 日</strong>　版本 v1.0</p>
+
+      <h4>一、服务性质</h4>
+      <p>本页面是一个<strong>个人自建、非商业</strong>的邮件收信工具，仅提供“接收与查看邮件”的功能（通过 IMAP 协议只读拉取，不会替你发送邮件）。它与 Microsoft、腾讯及任何邮箱服务商<strong>没有隶属、代理、合作或授权关系</strong>，Outlook、QQ 邮箱等名称仅用于说明兼容性，相关商标归各自权利人所有。</p>
+
+      <h4>二、授权与凭据</h4>
+      <p>连接邮箱需要你主动提供凭据：Outlook 通过微软官方 OAuth 2.0 授权页登录，本服务不会接触你的账号密码；QQ、163 等邮箱使用邮箱服务商生成的<strong>授权码 / 应用专用密码</strong>。凭据经 AES-256-GCM 加密后仅保存在本服务器，不会上传到任何第三方、不会用于本服务之外的用途，也不会被出售或共享。</p>
+
+      <h4>三、数据处理</h4>
+      <p>邮件列表与正文在读取时临时缓存在服务器内存中，最长 10 分钟，用于提升翻页速度；附件在你点击下载时才即时从邮箱拉取。本服务<strong>不建立邮件内容数据库</strong>，不进行全文留存、分析或训练。你可随时点击「断开」，届时对应凭据与缓存会被立即删除。</p>
+
+      <h4>四、风险提示</h4>
+      <p>请务必注意：<strong>授权码等同于邮箱密码</strong>，一旦泄露，他人可读取甚至接管你的邮箱。请仅在信任的网络环境下使用，不要在公共电脑、共享设备或他人浏览器中登录；建议为邮箱单独生成授权码，并在使用完毕后到邮箱设置中撤销。自建服务可能因配置不当、服务器被入侵、服务商风控等原因导致数据泄露或服务中断，这些风险<strong>由使用者自行评估与承担</strong>。</p>
+
+      <h4>五、责任限制</h4>
+      <p>本服务<strong>按“现状”提供</strong>，不附带任何明示或默示的担保，包括但不限于可用性、及时性、准确性与特定用途适用性。对于因使用或无法使用本服务而产生的任何直接或间接损失（包括账号被盗、邮件丢失、信息泄露、业务中断等），作者<strong>不承担任何法律责任与赔偿义务</strong>。是否使用，完全由你自主决定。</p>
+
+      <h4>六、使用规范</h4>
+      <p>你只能连接<strong>你本人拥有或已获明确授权</strong>的邮箱。严禁将本服务用于窃取他人邮件、侵犯隐私、垃圾邮件、诈骗、传播违法信息或任何违反法律法规的用途。一经发现，服务提供者有权立即断开连接并删除相关数据，并保留依法追责的权利。</p>
+
+      <h4>七、第三方与合规</h4>
+      <p>你的邮箱服务商可能对第三方客户端登录有额外限制（如需单独开启 IMAP、异地登录验证、频率限制等），由此导致的连接失败由你自行与服务商解决。本服务不接受未成年人独立使用，亦不面向受制裁地区提供服务。</p>
+
+      <h4>八、条款变更</h4>
+      <p>本声明可能随功能调整而更新，更新后在本页公示，继续使用即视为接受新版本。若你不同意其中任何内容，请<strong>立即停止使用并断开已连接的邮箱</strong>。</p>
+
+      <p style="margin-top:16px;color:#7c869c">继续即表示你已完整阅读、理解并同意上述全部条款。</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="termsClose2">关闭</button>
+      <button class="btn" id="termsAgree" style="width:auto">我已阅读并同意</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = '/api/mail';
+  var S = { config: null, account: null, provider: 'outlook', messages: [], current: null, agreed: false };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    connect: $('connect'), inbox: $('inbox'),
+    accountChip: $('accountChip'), btnRefresh: $('btnRefresh'), btnDisconnect: $('btnDisconnect'),
+    list: $('msgList'), msgCount: $('msgCount'),
+    reader: $('reader'), readerEmpty: $('readerEmpty'), readerTop: $('readerTop'),
+    readerScroll: $('readerScroll'), readerLoading: $('readerLoading'), frame: $('mailFrame'),
+    rSubject: $('rSubject'), rFrom: $('rFrom'), rTo: $('rTo'), rDate: $('rDate'),
+    attachments: $('attachments'), attList: $('attList'), btnImages: $('btnImages'),
+    btnUnread: $('btnUnread'), btnReloadList: $('btnReloadList'),
+    termsModal: $('termsModal'), agree: $('agree'), btnConnect: $('btnConnect')
+  };
+
+  // ---------- 工具 ----------
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(msg, type) {
+    var d = document.createElement('div');
+    d.className = 'toast ' + (type || '');
+    d.innerHTML = '<span class="ti">' + (type === 'err' ? '⚠' : '✓') + '</span><div>' + esc(msg) + '</div>';
+    $('toasts').appendChild(d);
+    setTimeout(function () {
+      d.style.transition = 'opacity .25s'; d.style.opacity = '0';
+      setTimeout(function () { d.remove(); }, 260);
+    }, type === 'err' ? 5200 : 3000);
+  }
+  function fmtSize(n) {
+    if (!n) return '';
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var now = new Date();
+    var sameDay = d.toDateString() === now.toDateString();
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    if (sameDay) return p(d.getHours()) + ':' + p(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '/' + d.getDate();
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  function fmtFull(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  async function api(path, opt) {
+    opt = opt || {};
+    opt.headers = Object.assign({ 'Accept': 'application/json' }, opt.headers || {});
+    if (opt.body && typeof opt.body !== 'string') {
+      opt.body = JSON.stringify(opt.body);
+      opt.headers['Content-Type'] = 'application/json';
+    }
+    opt.credentials = 'same-origin';
+    var res = await fetch(API + path, opt);
+    var data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      var err = new Error((data && data.error) || ('请求失败 ' + res.status));
+      err.hint = (data && data.hint) || '';
+      err.code = (data && data.code) || '';
+      err.status = res.status;
+      throw err;
+    }
+    return data || {};
+  }
+
+  // ---------- 视图切换 ----------
+  function showConnect() {
+    el.connect.hidden = false; el.inbox.hidden = true;
+    el.accountChip.hidden = true; el.btnRefresh.hidden = true; el.btnDisconnect.hidden = true;
+    S.messages = []; S.current = null;
+  }
+  function showInbox() {
+    el.connect.hidden = true; el.inbox.hidden = false;
+    el.accountChip.hidden = false; el.btnRefresh.hidden = false; el.btnDisconnect.hidden = false;
+    el.accountChip.querySelector('span').textContent = S.account.email;
+    el.accountChip.title = (S.account.providerName || '') + ' · ' + (S.account.authType === 'oauth' ? 'OAuth 2.0' : '授权码');
+    var sa = $('sideAccount');
+    if (sa) { sa.textContent = S.account.email; sa.title = S.account.email; }
+  }
+
+  // ---------- 免责声明 ----------
+  function openTerms() { el.termsModal.classList.add('show'); }
+  function closeTerms() { el.termsModal.classList.remove('show'); }
+  $('openTerms').addEventListener('click', function (e) { e.preventDefault(); openTerms(); });
+  $('footTerms').addEventListener('click', function (e) { e.preventDefault(); openTerms(); });
+  $('btnTerms').addEventListener('click', openTerms);
+  $('closeTerms').addEventListener('click', closeTerms);
+  $('termsClose2').addEventListener('click', closeTerms);
+  $('termsAgree').addEventListener('click', function () {
+    el.agree.checked = true; syncConnectBtn(); closeTerms();
+  });
+  el.termsModal.addEventListener('click', function (e) { if (e.target === el.termsModal) closeTerms(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTerms(); });
+
+  // ---------- 服务商切换 ----------
+  function setProvider(p) {
+    S.provider = p;
+    document.querySelectorAll('.seg button').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.provider === p));
+    });
+    document.querySelectorAll('.pane').forEach(function (pane) {
+      pane.hidden = pane.dataset.pane !== p;
+    });
+    el.btnConnect.hidden = (p === 'outlook');
+    syncConnectBtn();
+  }
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () { setProvider(b.dataset.provider); });
+  });
+
+  function syncConnectBtn() {
+    el.btnConnect.disabled = !el.agree.checked;
+  }
+  el.agree.addEventListener('change', syncConnectBtn);
+
+  // ---------- 连接：密码 / 授权码 ----------
+  async function doConnect() {
+    if (!el.agree.checked) { toast('请先阅读并同意免责声明', 'err'); return; }
+    var p = S.provider;
+    var payload = { provider: p, agreed: true };
+
+    if (p === 'qq') {
+      payload.email = $('qqEmail').value.trim();
+      payload.password = $('qqPass').value;
+    } else if (p === 'custom') {
+      payload.email = $('ctEmail').value.trim();
+      payload.password = $('ctPass').value;
+      payload.host = $('ctHost').value.trim();
+      payload.port = Number($('ctPort').value) || 993;
+    } else {
+      return startOauth();
+    }
+
+    if (!payload.email) { toast('请填写邮箱地址', 'err'); return; }
+    if (!payload.password) { toast('请填写授权码 / 应用专用密码', 'err'); return; }
+
+    el.btnConnect.disabled = true;
+    var old = el.btnConnect.innerHTML;
+    el.btnConnect.innerHTML = '<span class="spin"></span>正在验证…';
+    try {
+      var r = await api('/connect', { method: 'POST', body: payload });
+      S.account = r.account;
+      toast('已连接 ' + r.account.email);
+      enterInbox();
+    } catch (e) {
+      toast(e.message + (e.hint ? '｜' + e.hint : ''), 'err');
+    } finally {
+      el.btnConnect.innerHTML = old;
+      syncConnectBtn();
+    }
+  }
+  el.btnConnect.addEventListener('click', doConnect);
+
+  // 回车提交
+  ['qqEmail', 'qqPass', 'ctEmail', 'ctPass', 'ctHost'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') doConnect(); });
+  });
+
+  // ---------- 连接：OAuth 2.0 ----------
+  function startOauth() {
+    if (!el.agree.checked) { toast('请先阅读并同意免责声明', 'err'); return; }
+    var em = ($('msEmail').value || '').trim();
+    location.href = API + '/oauth/start?provider=outlook' + (em ? '&email=' + encodeURIComponent(em) : '');
+  }
+  $('btnOauth').addEventListener('click', startOauth);
+  $('msEmail').addEventListener('keydown', function (e) { if (e.key === 'Enter') startOauth(); });
+
+  // ---------- 收件箱 ----------
+  function enterInbox() {
+    showInbox();
+    loadMessages(true);
+    histReplace();
+  }
+  function histReplace() {
+    try { history.replaceState({ v: 'inbox' }, '', '/mail'); } catch (_) {}
+  }
+
+  async function loadMessages(first) {
+    el.list.innerHTML = first
+      ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>'
+      : el.list.innerHTML;
+    el.btnReloadList && el.btnReloadList.classList.add('is-busy');
+    try {
+      var r = await api('/messages?limit=' + (S.config.limits.defaultLimit || 30));
+      S.messages = r.messages || [];
+      renderList(r.total);
+    } catch (e) {
+      el.list.innerHTML = '<div class="loading" style="color:var(--danger)">' + esc(e.message) + '</div>';
+      if (e.code === 'REAUTH' || e.code === 'NO_SESSION') { showConnect(); toast(e.message, 'err'); }
+    }
+  }
+
+  function renderList(total) {
+    el.msgCount.textContent = total ? total + ' 封' : '';
+    if (!S.messages.length) {
+      el.list.innerHTML = '<div class="empty" style="padding:48px 20px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg><p>收件箱是空的</p></div>';
+      return;
+    }
+    el.list.innerHTML = S.messages.map(function (m) {
+      var initial = (m.fromName || m.fromAddress || '?').replace(/[^\w\u4e00-\u9fa5]/g, '').slice(0, 1) || '?';
+      return '<div class="msg ' + (m.seen ? '' : 'unread') + '" data-uid="' + m.uid + '" role="button" tabindex="0">' +
+        '<div class="avatar">' + esc(initial) + '</div>' +
+        '<div class="msg-body">' +
+          '<div class="msg-line1">' + (m.seen ? '' : '<i class="unreaddot"></i>') +
+            '<span class="msg-from">' + esc(m.fromName) + '</span>' +
+            '<span class="msg-date">' + fmtDate(m.date) + '</span></div>' +
+          '<div class="msg-subject">' + esc(m.subject) + '</div>' +
+          '<div class="msg-meta">' +
+            (m.hasAttachments ? '<svg class="clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.4 11.05 12.25 20.2a5.5 5.5 0 0 1-7.78-7.78l8.49-8.49a3.7 3.7 0 0 1 5.23 5.23l-8.49 8.49a1.8 1.8 0 0 1-2.55-2.55l7.78-7.78"/></svg>' : '') +
+            '<span class="tag">' + fmtSize(m.size) + '</span>' +
+          '</div>' +
+        '</div></div>';
+    }).join('');
+
+    el.list.querySelectorAll('.msg').forEach(function (node) {
+      node.addEventListener('click', function () { openMessage(Number(node.dataset.uid)); });
+      node.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMessage(Number(node.dataset.uid)); }
+      });
+    });
+  }
+
+  var reqSeq = 0;
+  async function openMessage(uid, opts) {
+    opts = opts || {};
+    var seq = ++reqSeq;
+    S.current = uid;
+    el.list.querySelectorAll('.msg').forEach(function (n) {
+      n.setAttribute('aria-current', String(Number(n.dataset.uid) === uid));
+    });
+    el.reader.classList.add('open');
+    el.readerEmpty.hidden = true;
+    el.readerTop.hidden = false;
+    el.attachments.hidden = true;
+    el.readerScroll.hidden = true;
+    el.readerLoading.hidden = false;
+
+    try {
+      var q = '/messages/' + uid + '?markSeen=' + (opts.keepUnread ? '0' : '1') + (opts.images ? '&images=1' : '');
+      var r = await api(q);
+      if (seq !== reqSeq) return;
+      var m = r.message;
+      el.rSubject.textContent = m.subject;
+      el.rFrom.textContent = m.from || '(未知发件人)';
+      el.rTo.textContent = m.to || '';
+      el.rDate.textContent = fmtFull(m.date);
+      el.attachments.hidden = !m.attachments.length;
+      el.attList.innerHTML = m.attachments.map(function (a) {
+        return '<a class="att" href="' + API + '/messages/' + uid + '/attachment/' + a.index + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3v5h5"/><path d="M19 8v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7z"/></svg>' +
+          '<span class="nm">' + esc(a.filename) + '</span><span class="sz">' + fmtSize(a.size) + '</span></a>';
+      }).join('');
+
+      el.btnImages.hidden = !m.blockedImages;
+      el.btnImages.title = '本封邮件有 ' + m.blockedImages + ' 张远程图片被拦截，点击显示';
+
+      el.frame.srcdoc = m.html;
+      el.frame.onload = function () { fitFrame(); };
+      el.readerScroll.hidden = false;
+      el.readerLoading.hidden = true;
+
+      // 列表里同步已读状态
+      var item = S.messages.find(function (x) { return x.uid === uid; });
+      if (item && !opts.keepUnread) {
+        item.seen = true;
+        var node = el.list.querySelector('.msg[data-uid="' + uid + '"]');
+        if (node) { node.classList.remove('unread'); var d = node.querySelector('.unreaddot'); if (d) d.remove(); }
+      }
+    } catch (e) {
+      if (seq !== reqSeq) return;
+      el.readerLoading.hidden = true;
+      el.readerScroll.hidden = true;
+      el.readerEmpty.hidden = false;
+      el.readerEmpty.innerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>';
+      toast(e.message, 'err');
+    }
+  }
+
+  function fitFrame() {
+    try {
+      var doc = el.frame.contentDocument;
+      if (!doc) return;
+      var h = Math.max(doc.body ? doc.body.scrollHeight : 0, doc.documentElement ? doc.documentElement.scrollHeight : 0);
+      if (h > 0) el.frame.style.height = Math.min(h + 8, 12000) + 'px';
+    } catch (_) {}
+  }
+  window.addEventListener('resize', function () { if (S.current) fitFrame(); });
+
+  el.btnImages.addEventListener('click', function () {
+    if (S.current) openMessage(S.current, { images: true, keepUnread: true });
+  });
+
+  el.btnUnread.addEventListener('click', async function () {
+    if (!S.current) return;
+    try {
+      await api('/messages/' + S.current + '/seen', { method: 'POST', body: { seen: false } });
+      var item = S.messages.find(function (x) { return x.uid === S.current; });
+      if (item) item.seen = false;
+      renderList(Number(el.msgCount.textContent.replace(/\D/g, '')) || S.messages.length);
+      toast('已标记为未读');
+    } catch (e) { toast(e.message, 'err'); }
+  });
+
+  $('btnBack').addEventListener('click', function () { el.reader.classList.remove('open'); });
+  el.btnReloadList.addEventListener('click', function () { loadMessages(false); });
+  el.btnRefresh.addEventListener('click', function () { loadMessages(false); });
+
+  // ---------- 断开 ----------
+  el.btnDisconnect.addEventListener('click', async function () {
+    if (!confirm('断开后将删除本服务器保存的授权凭据，下次需要重新连接。确定断开吗？')) return;
+    try {
+      await api('/account', { method: 'DELETE' });
+      await api('/logout', { method: 'POST', body: {} }).catch(function () {});
+    } catch (_) {}
+    S.account = null;
+    showConnect();
+    toast('已断开并删除凭据');
+  });
+
+  // ---------- 初始化 ----------
+  async function init() {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('error')) toast(qs.get('error'), 'err');
+    if (qs.get('connected')) { toast('授权成功，正在读取收件箱…'); }
+
+    try {
+      S.config = await api('/config');
+    } catch (e) {
+      toast('无法读取服务配置：' + e.message, 'err');
+      return;
+    }
+
+    // 预设 IMAP 主机
+    var dl = $('hostPresets');
+    (S.config.presets || []).forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.host; o.label = p.label;
+      dl.appendChild(o);
+    });
+
+    // Outlook 未配置客户端 ID 的提示
+    var outlook = (S.config.providers || []).find(function (p) { return p.id === 'outlook'; });
+    if (outlook && !outlook.enabled) {
+      $('outlookWarn').hidden = false;
+      $('outlookWarnBody').innerHTML =
+        '当前服务器还没有配置微软 OAuth 客户端 ID，Outlook 无法登录（微软已停用密码登录）。<br>' +
+        '管理员需在 Azure 应用注册后，把 <code>MS_CLIENT_ID</code> 写入 <code>.env</code> 并重启服务。' +
+        '在此之前，可先用 QQ 邮箱或其他 IMAP 邮箱。';
+      $('btnOauth').disabled = true;
+      $('btnOauth').style.opacity = '.45';
+    }
+
+    if (S.config.account) {
+      S.account = S.config.account;
+      showInbox();
+      loadMessages(true);
+    } else {
+      showConnect();
+      setProvider('outlook');
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
