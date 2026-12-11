@@ -237,3 +237,49 @@ npm start          # 或 node server.js
 
 回归测试：`node test_lan_room.js`（41 项，覆盖未登录拦截、创建/加入、双向传输、分片、幂等重发、权限隔离、满员拒绝、断开关房、文件删除）。
 
+
+---
+
+## 十三、代码仓库与备份
+
+三个仓库，各管一段，互不重叠：
+
+| 仓库 | 内容 | 本地位置 |
+|---|---|---|
+| `myzlm/wj` | **后端**：`server.js`、邮件模块、云盘/局域网接口、测试脚本 | `D:/wj`（根目录这些文件） |
+| `myzlm/wp` | 网盘前端（`index.html`、`lan.html`、`room.html`） | `D:/wj/wp` |
+| `myzlm/my` | 游戏前端（`index.html`、背景图） | `D:/wj`（根目录其余文件） |
+
+> `D:/wj` 一个目录装着三个项目，靠 `.gitignore` 分工：根目录的 `index.html`、`bg-*.png` 属于 `my`，`wp/` 属于 `wp`，剩下的后端文件属于 `wj`。
+
+### 同步后端
+
+```bash
+bash be-push.sh                      # 默认提交说明
+bash be-push.sh "fix: 修了 XX"       # 自定义说明
+```
+
+这个脚本用**独立的临时索引**（`.git/be-index`）另建一条只含后端文件的提交历史，所以它不会碰工作区、不碰 HEAD、也不碰 `origin`（`myzlm/my`）的索引——三个仓库在同一个目录里和平共处。
+
+要纳管的文件清单写在脚本里，**新增后端文件记得同步改白名单**：
+
+```
+.env.example .gitignore README.md server.js package.json package-lock.json
+qqlogin.js mc-status.js mail/ mail.html mc.html logsite.html
+test_drive_fix.js test_lan_transfer.js test_lan_room.js verify_lan_qr.js
+serveo-loop.bat serveo-open.bat
+```
+
+入库校验（25 个文件 / 约 460 KB）：`.env`、`users.json`、`data.json`、`drive_files.json`、`lan_rooms.json`、`node_modules/`、`drive/`、`maildata/`、`cloudflared.exe`、背景图**全部排除**，源码里没有硬编码密钥（凭据一律走 `.env`）。
+
+### 换机器部署
+
+```bash
+git clone https://github.com/myzlm/wj.git
+cd wj
+npm install
+cp .env.example .env      # 填 SESSION_SECRET / OWNER_INIT_PASSWORD 等
+npm start
+```
+
+首次启动会自动建所有者账户和空的数据文件；`index.html`（游戏页）与 `wp/`（网盘前端）不在此仓库，需另 clone `myzlm/my`、`myzlm/wp` 放到同级目录，否则 `/` 与 `/wp/` 会 404，但 API 正常。
