@@ -92,7 +92,10 @@ npm start          # 或 node server.js
 - **断链不当错误**：客户端断开（ECONNRESET / aborted）回 499 并只记 info，不进 `❌ 请求错误`。
 - **下载计数**按票据计（一次解锁算一次），因为前端是 128KB 一段的 Range 并发拉取，按"全量请求"计数永远是 0。
 
-**带宽**：`DRIVE_DL_SPEED / DRIVE_DL_TOTAL / DRIVE_UL_SPEED / DRIVE_UL_TOTAL`（字节/秒，0=不限）。Serveo 隧道下建议保持默认的单连接 1MB/s、全局 4MB/s。**局域网直连会自动跳过这些限速**。
+**带宽**：`DRIVE_DL_SPEED / DRIVE_DL_TOTAL / DRIVE_UL_SPEED / DRIVE_UL_TOTAL`（字节/秒，**0=不限**）。代码默认四个值都是 0，即**开箱不限速**；只有窄带宽线路（小上行 VPS、旧隧道）才需要收着点，例如单连接 10MB/s、全局 20MB/s。
+
+> 注意坑：单连接与全局总量是**两层独立控制**。只把 `*_SPEED` 设 0 而 `*_TOTAL` 仍有值，依然会按 TOTAL 限速——要真正不限速，四个值必须全为 0。
+> 改完需重启进程生效（常量在启动时读取）。局域网直连本来就跳过限速。
 
 ## 九、局域网互传（LAN 直连）
 

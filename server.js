@@ -160,12 +160,12 @@ function archiveContentType(name) {
 }
 const DRIVE_TICKET_TTL_MS = 12 * 60 * 60 * 1000; // 下载票据 12 小时有效（分片/断点续传需长期复用）
 // 带宽限速（字节/秒，0 = 不限速），可用 .env 覆盖
-// 部署走 Serveo SSH 隧道，带宽有限：默认值保守，且限制"单连接 + 全局总量"两层，
-// 保证多个下载同时进行时也不会挤爆隧道（通话信令、API 留有裕量）
-const DRIVE_DL_SPEED = Math.max(0, parseInt(process.env.DRIVE_DL_SPEED || '1048576', 10));   // 单连接下载 1 MB/s
-const DRIVE_DL_TOTAL = Math.max(0, parseInt(process.env.DRIVE_DL_TOTAL || '4194304', 10));   // 下载全局总量 4 MB/s（前端 3 路并行，按隧道实际带宽在 .env 调整）
-const DRIVE_UL_SPEED = Math.max(0, parseInt(process.env.DRIVE_UL_SPEED || '1048576', 10));   // 单连接上传 1 MB/s
-const DRIVE_UL_TOTAL = Math.max(0, parseInt(process.env.DRIVE_UL_TOTAL || '2097152', 10));   // 上传全局总量 2 MB/s
+// 默认不限速；需要保护窄带宽线路（隧道/小上行）时再在 .env 里设值。
+// 两层控制：单连接速率 + 全局总量，二者都为 0 才是真正不限速。
+const DRIVE_DL_SPEED = Math.max(0, parseInt(process.env.DRIVE_DL_SPEED || '0', 10));   // 单连接下载，0 = 不限
+const DRIVE_DL_TOTAL = Math.max(0, parseInt(process.env.DRIVE_DL_TOTAL || '0', 10));   // 下载全局总量，0 = 不限
+const DRIVE_UL_SPEED = Math.max(0, parseInt(process.env.DRIVE_UL_SPEED || '0', 10));   // 单连接上传，0 = 不限
+const DRIVE_UL_TOTAL = Math.max(0, parseInt(process.env.DRIVE_UL_TOTAL || '0', 10));   // 上传全局总量，0 = 不限
 const dlBucket = DRIVE_DL_TOTAL > 0 ? makeTokenBucket(DRIVE_DL_TOTAL) : null;
 const ulBucket = DRIVE_UL_TOTAL > 0 ? makeTokenBucket(DRIVE_UL_TOTAL) : null;
 
