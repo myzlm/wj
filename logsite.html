@@ -440,7 +440,7 @@ const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',
 // ---------- API 地址：主接口为后端公网域名，逐级回退 ----------
 // 页面托管在 GitHub Pages（https://myzlm.github.io/rz/），纯静态，数据全部来自 API
 const API_BASES = [
-  'https://myzlm.serveousercontent.com',  // 主：Serveo 公网隧道 → 本机后端 3001
+  'https://zlm.newsunenglish.com:8443',  // 主：自有域名后端（nginx 反代 → 本机 3001）
   'http://localhost:3001',                // 备：本机直接访问后端（本机调试用）
 ];
 let apiBaseIdx = 0;

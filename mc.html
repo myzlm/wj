@@ -153,7 +153,7 @@ const pill = $('status-pill'), statusText = $('status-text');
 // playit 公网地址（兜底显示，后端可通过环境变量 MC_PUBLIC_ADDRESS 覆盖）
 const FALLBACK_ADDRESS = '8.134.162.189:8437';
 // API 自适应：本地走相对路径；GitHub Pages 上相对路径不通时自动切到 serveo 隧道后端
-const API_CANDIDATES = ['/api/mc/status', 'https://myzlm.serveousercontent.com/api/mc/status'];
+const API_CANDIDATES = ['/api/mc/status', 'https://zlm.newsunenglish.com:8443/api/mc/status'];
 let apiIndex = 0;
 
 function showAddress(addr) {
